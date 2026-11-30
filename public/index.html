@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f4d43">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Egg Ledger</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef2ef;--panel:#fff;--ink:#14241f;--muted:#5d6d66;--line:#d5ddd8;--yolk:#f4b400;--yi:#2a1f00;--shell:#1f4d43;--bad:#b3261e;--ok:#1f7a4d;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1715;--panel:#16241f;--ink:#e8efec;--muted:#93a59d;--line:#27382f;--shell:#1d3a32;--bad:#ff8a80;--ok:#7fe0a8;color-scheme:dark}}
+*{box-sizing:border-box}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.45 "Bricolage Grotesque",system-ui,sans-serif}
+.shell{display:grid;grid-template-columns:210px 1fr;min-height:100vh}
+aside{background:var(--panel);border-right:1px solid var(--line);padding:16px 12px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:4px}
+aside h1{font-size:1.15rem;margin:0 8px 12px}
+aside a{padding:9px 12px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:.95rem}
+aside a.on{background:var(--yolk);color:var(--yi);font-weight:600}
+aside .who{margin-top:auto;font-size:.82rem;color:var(--muted);padding:8px}
+main{padding:20px;max-width:860px;width:100%}
+h2{font-size:1.25rem;margin:0 0 14px}
+h3{font-size:.95rem;margin:0 0 8px}
+.hero{background:var(--shell);color:#fff;border-radius:18px;padding:22px;display:flex;gap:36px;flex-wrap:wrap;margin-bottom:14px}
+.hero b{display:block;font-size:2.6rem;font-weight:800;letter-spacing:-.03em;line-height:1.05}
+.hero span{opacity:.8;font-size:.85rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-bottom:14px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+.grid .panel{margin:0}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:3px 0;font-size:.92rem}
+.kv span:first-child{color:var(--muted)}
+.expr{font-size:.78rem;color:var(--muted);word-break:break-word}
+form{display:grid;gap:10px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{display:grid;gap:4px;font-size:.85rem;color:var(--muted)}
+label.chk{display:flex;gap:6px;align-items:center;color:var(--ink)}
+.roles{display:flex;flex-wrap:wrap;gap:12px}
+input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;width:100%}
+input[type=checkbox]{width:auto}
+:focus-visible{outline:2px solid var(--yolk);outline-offset:1px}
+.btn{background:var(--yolk);color:var(--yi);border:0;border-radius:10px;padding:12px;font:600 1rem inherit;cursor:pointer}
+.sm{background:none;border:1px solid var(--line);color:var(--ink);border-radius:6px;padding:4px 8px;font:inherit;font-size:.8rem;cursor:pointer}
+.sm.red{color:var(--bad)}
+.note{font-size:.78rem;opacity:.9;max-width:260px;margin-top:4px}
+.hint{font-size:.78rem;color:var(--muted)}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.88rem}
+th,td{text-align:left;padding:8px 6px;border-top:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600;border-top:0}
+tr.void td{opacity:.45;text-decoration:line-through}
+.empty{color:var(--muted);font-size:.9rem;padding:6px 0}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;max-width:90%;z-index:9}
+.toast.err{background:var(--bad);color:#fff}
+#login{max-width:340px;margin:20vh auto 0;padding:0 16px}
+[hidden]{display:none!important}
+@media(max-width:720px){.shell{grid-template-columns:1fr}aside{position:static;height:auto;flex-direction:row;overflow-x:auto;padding:8px;border-right:0;border-bottom:1px solid var(--line)}aside h1,aside .who{display:none}aside a{white-space:nowrap}main{padding:14px}.hero b{font-size:2.1rem}}
+</style>
+</head>
+<body>
+<div id="login" hidden>
+  <h1>Egg Ledger</h1>
+  <form data-login>
+    <label>Username<input name="username" autocomplete="username" required></label>
+    <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+    <button class="btn">Sign in</button>
+  </form>
+</div>
+<div class="shell" id="app" hidden><aside id="nav"></aside><main id="view"></main></div>
+<div id="toast" class="toast" hidden></div>
+
+<script src="config.js"></script>
+<script>
+const TRAY = 30, $ = (s) => document.querySelector(s);
+let D = null, tok = localStorage.getItem("tok");
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const money = (n) => (Math.round(n * 100) / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+const fe = (n) => { const t = Math.floor(n / TRAY), r = n % TRAY; return t ? t + "t" + (r ? "+" + r : "") : r + " eggs"; };
+const when = (d) => new Date(d).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+function toast(m, err) { const t = $("#toast"); t.textContent = m; t.className = "toast" + (err ? " err" : ""); t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), 3000); }
+
+async function call(a, body = {}) {
+  const r = await fetch((window.API_BASE || "") + "/api", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + (tok || "") }, body: JSON.stringify({ a, ...body }) });
+  const j = await r.json().catch(() => ({ error: "Server error. Check the deployment logs." }));
+  if (r.status === 401 && a !== "login") { logout(); throw Error(j.error); }
+  if (!r.ok) throw Error(j.error || "Something went wrong");
+  return j;
+}
+function logout() { localStorage.removeItem("tok"); tok = null; D = null; $("#app").hidden = true; $("#login").hidden = false; }
+
+const roles = () => D.me.roles, isA = () => roles().includes("admin");
+const has = (r) => !r || isA() || roles().includes(r);
+const people = (role) => (D.people || []).filter((p) => p.active && p.roles.includes(role)).map((p) => [p.username, p.name]);
+const name = (u) => (D.people || []).find((p) => p.username === u)?.name || u;
+
+// ---------- building blocks ----------
+function field(f) {
+  if (f.t === "hidden") return `<input type="hidden" name="${f.n}" value="${esc(f.v)}">`;
+  if (f.o) return `<label>${f.l}<select name="${f.n}" ${f.req === false ? "" : "required"}>${f.o.map((o) => [].concat(o)).map(([v, l]) => `<option value="${esc(v)}">${esc(l ?? v)}</option>`).join("")}</select></label>`;
+  if (f.t === "roles") return `<div><div class="hint" style="margin-bottom:4px">Roles</div><div class="roles">${["admin", "investor", "marketer", "delivery"].map((r) => `<label class="chk"><input type="checkbox" name="roles" value="${r}">${r}</label>`).join("")}</div></div>`;
+  return `<label>${f.l}<input name="${f.n}" type="${f.t || "text"}" ${f.step ? 'step="any" inputmode="decimal"' : ""} ${f.v != null ? `value="${esc(f.v)}"` : ""} ${f.ph ? `placeholder="${f.ph}"` : ""} ${f.req === false ? "" : "required"} autocapitalize="off"></label>`;
+}
+const form = (action, fields, btn, hint = "") => `<form data-a="${action}">${fields.map(field).join("")}<button class="btn">${btn}</button>${hint ? `<div class="hint">${hint}</div>` : ""}</form>`;
+const table = (heads, rows) => rows.length ? `<div class="tw"><table><tr>${heads.map((h) => `<th>${h}</th>`).join("")}</tr>${rows.join("")}</table></div>` : `<div class="empty">Nothing here yet.</div>`;
+const rnd = (n) => Math.round(n * 100) / 100;
+const owe = (l, f) => (l && l.length ? `<div class="note">${l.map(f).join("; ")}</div>` : "");
+const kv = (a, b) => `<div class="kv"><span>${a}</span><span>${b}</span></div>`;
+const panel = (t, inner) => `<div class="panel"><h3>${t}</h3>${inner}</div>`;
+
+function describe(t) {
+  const n = name(t.by);
+  switch (t.type) {
+    case "delivery": return `${esc(n)} delivered ${esc(t.qty)} to ${esc(t.customer || "customer")} on ${esc(t.bike)}. Sold at ${money(t.soldAt)} (${t.price} per egg)${t.profit != null ? ", profit " + money(t.profit) : ""}${t.petrol ? ", petrol " + money(t.petrol) + (t.petrolCleared ? " (cleared)" : " (pending)") : ""}${t.received ? ", received " + money(t.received) : ""}${t.traysGiven != null ? ", trays given " + t.traysGiven : ""}${t.traysBack ? ", trays back " + t.traysBack : ""}.`;
+    case "marketing": return `${esc(n)} visited ${t.shops} shop${t.shops > 1 ? "s" : ""}${t.area ? " in " + esc(t.area) : ""}.`;
+    case "investment": return `${esc(n)} invested ${money(t.amount)}.`;
+    case "loan": return `${t.paid ? "Paid " + money(t.paid) : "Borrowed " + money(t.borrowed)} ${t.paid ? "to" : "from"} ${esc(t.lender)}.`;
+    case "stockin": return `${esc(n)} brought in ${esc(t.qty)} from ${esc(t.dealer || "dealer")}${t.bike ? " on " + esc(t.bike) : ""} for ${money(t.paid)} (${t.cost} per egg)${t.petrol ? ", petrol " + money(t.petrol) + (t.petrolCleared ? " (cleared)" : " (pending)") : ""}.`;
+    case "collection": return `${esc(t.customer)}: ${t.amount ? "paid " + money(t.amount) : ""}${t.amount && t.trays ? ", " : ""}${t.trays ? "returned " + t.trays + " trays" : ""}.`;
+    case "scrap": return `Sold ${t.kind === "asset" ? esc(t.item) : t.kind === "trays" ? t.count + " trays" : t.kind === "eggs" ? esc(t.qty) + " eggs" : esc(t.label)} as scrap for ${money(t.amount)}.`;
+    case "expense": return `${esc(t.label)}: ${money(t.amount)}.`;
+    case "trays": return `Bought ${t.count} trays for ${money(t.paid)}.`;
+    case "salary": return `${esc(t.label)}${t.by ? " (" + esc(name(t.by)) + ")" : ""}: ${money(t.amount)}${t.kind === "exit" ? ` (investment ${money(t.returned)} + profit ${money(t.profitPaid)})` : ""}.`;
+    case "asset": return `${esc(t.name)} valued at ${money(t.value)}${t.paid ? ", paid " + money(t.paid) : ""}.`;
+    case "petrolpay": return `Petrol cleared for ${esc(t.bike)}: ${money(t.amount)}.`;
+    case "opening": return "Opening balance.";
+  }
+  return t.type;
+}
+const txTable = (types, voidBtn) => table(["When", "What", ...(voidBtn ? [""] : [])],
+  D.tx.filter((t) => types.includes(t.type)).map((t) => `<tr class="${t.void ? "void" : ""}"><td>${when(t.at)}</td><td>${describe(t)}</td>${voidBtn && t.type !== "opening" ? `<td><button class="sm ${t.void ? "" : "red"}" data-void="${t._id}">${t.void ? "Restore" : "Void"}</button></td>` : voidBtn ? "<td></td>" : ""}</tr>`));
+
+// ---------- pages ----------
+const PAGES = {
+  dashboard: { title: "Dashboard", draw() {
+    let h = "";
+    const hero = [];
+    if (D.stock) hero.push(`<div><b>${fe(D.stock.eggs)}</b><span>${D.stock.eggs} eggs in stock</span></div>`);
+    if (D.fin) hero.push(`<div><b>${money(D.fin.company)}</b><span>Company amount</span>${owe(D.notes?.amounts, (x) => `${money(x.pending)} need to come from ${esc(x.name)}`)}</div>`);
+    if (D.stock?.trays != null) hero.push(`<div><b>${D.stock.trays}</b><span>Trays</span>${owe(D.notes?.trays, (x) => `${x.trays} trays need to come from ${esc(x.name)}`)}</div>`);
+    if (hero.length) h += `<div class="hero">${hero.join("")}</div>`;
+    const m = D.mine, c = [];
+    if (has("delivery")) c.push(panel("My deliveries", kv("Eggs delivered", fe(m.eggs)) + kv("Deliveries", m.deliveries) + `<div class="expr">${esc(m.delivered.join("+"))}</div>`));
+    if (has("marketer")) c.push(panel("My marketing", kv("Marketing points", m.marketing)));
+    if (has("investor")) c.push(panel("My investment", kv("Invested", money(m.investment)) + kv("Share of total", D.fin.share + "%")));
+    if (has("delivery") && !isA()) c.push(panel("Stock-in trips", kv("Trips", m.trips)));
+    if (D.bikeCounts) c.push(panel("Bike for delivery", Object.entries(D.bikeCounts).map(([b, n]) => kv(esc(b), n)).join("") || '<div class="empty">No bikes</div>'));
+    if (D.fin) c.push(panel("Loans pending", Object.entries(D.fin.loans).map(([l, n]) => kv(esc(l), money(n))).join("") || '<div class="empty">No loans pending</div>'));
+    if (D.fin) c.push(panel("Profit so far", kv("Gross profit", money(D.fin.profit)) + kv("Expenses (petrol, salaries, misc)", money(D.fin.expenses)) + kv("Net profit", money(D.fin.netProfit)) + kv("Other assets", money(D.fin.assetsTotal)) + kv("Stock value (at cost)", money(D.fin.stockValue)) + kv("Total invested", money(D.fin.invTotal))));
+    h += `<div class="grid">${c.join("")}</div>`;
+    if (isA()) h += panel("Team", table(["Person", "Delivered", "Deliveries", "Marketing", "Invested", "Trips"], Object.entries(D.team).map(([u, x]) => `<tr><td>${esc(name(u))}</td><td>${fe(x.eggs)}</td><td>${x.deliveries}</td><td>${x.marketing}</td><td>${money(x.investment)}</td><td>${x.trips}</td></tr>`)));
+    return h || '<div class="panel">Nothing to show yet.</div>';
+  } },
+  customers: { title: "Business sheet", role: "delivery", draw() {
+    const rows = D.customers, a = isA(), names = rows.map((r) => r.name);
+    const tot = rows.reduce((s, r) => ({ t: s.t + r.trays, p: s.p + r.pending }), { t: 0, p: 0 });
+    const sheet = table(["Customer", "Distance", "Location", "Avg trays/day", "Trays with them", "Pending amount", ...(a ? [""] : [])],
+      rows.map((r) => `<tr><td>${esc(r.name)}</td><td>${r.km} km${a ? ` <button class="sm" data-km="${esc(r.name)}">Change</button>` : ""}</td><td>${r.location ? `<a href="${esc(r.location)}" target="_blank" rel="noopener">Open map</a>` : "-"}</td><td>${r.avg}</td><td>${r.trays}</td><td>${money(r.pending)}</td>${a ? `<td><button class="sm red" data-cust="${esc(r.name)}">Remove</button></td>` : ""}</tr>`)
+        .concat(rows.length ? [`<tr><td><b>Total</b></td><td></td><td></td><td></td><td><b>${rnd(tot.t)}</b></td><td><b>${money(tot.p)}</b></td>${a ? "<td></td>" : ""}</tr>`] : []));
+    return panel("Customers", sheet) +
+      panel("Record collection", form("add", [{ n: "type", t: "hidden", v: "collection" }, { n: "customer", l: "Customer", o: names }, { n: "amount", l: "Amount received", t: "number", step: 1, req: false }, { n: "trays", l: "Trays returned", t: "number", step: 1, req: false }], "Save collection", "Use this when a customer pays pending money or returns empty trays.")) +
+      (a ? panel("Add customer", form("custAdd", [{ n: "name", l: "Customer name" }, { n: "km", l: "Distance from godown (km)", t: "number", step: 1 }, { n: "location", l: "Location link (Google Maps)", t: "url", req: false }, { n: "openTrays", l: "Trays already with them", t: "number", step: 1, req: false }, { n: "openPending", l: "Pending amount already with them", t: "number", step: 1, req: false }], "Add customer", "Distance decides the petrol cost of every delivery to this customer.")) : "") +
+      panel("Collection history", txTable(["collection"]));
+  } },
+  details: { title: "Customer details", role: "investor", draw() {
+    const rows = D.details;
+    return `<div class="panel" id="rate">Loading today's Hyderabad rate...</div>` + panel("Customers", table(["Customer", "Location", "Avg trays/day", "Trays with them", "Pending", "Total sales", "Avg price/egg", "Profit", "Deliveries", "Last delivery"],
+      rows.map((r) => `<tr><td>${esc(r.name)}</td><td>${r.location ? `<a href="${esc(r.location)}" target="_blank" rel="noopener">Open map</a>` : "-"}</td><td>${r.avg}</td><td>${r.trays}</td><td>${money(r.pending)}</td><td>${money(r.sales)}</td><td>${r.avgPrice}</td><td>${money(r.profit)}</td><td>${r.deliveries}</td><td>${r.last ? new Date(r.last).toLocaleDateString() : "-"}</td></tr>`)));
+  } },
+  delivery: { title: "Deliveries", role: "delivery", draw() {
+    const f = [{ n: "type", t: "hidden", v: "delivery" }];
+    if (isA()) f.push({ n: "by", l: "Delivery person", o: people("delivery") });
+    f.push({ n: "customer", l: "Customer (add new ones on the Business sheet)", o: D.customers.map((c) => c.name) }, { n: "qty", l: "Quantity", ph: "3t" }, { n: "soldAt", l: "Sold at", t: "number", step: 1 }, { n: "bike", l: "Bike", o: D.bikes }, { n: "traysGiven", l: "Trays given to customer", t: "number", step: 1 }, { n: "received", l: "Amount received now", t: "number", step: 1, req: false }, { n: "traysBack", l: "Trays returned now", t: "number", step: 1, req: false });
+    return panel("Add delivery", form("add", f, "Save delivery", "<b data-price></b><br>3t = 3 trays (30 eggs each), 45 = 45 eggs. Price per egg and profit are worked out automatically, oldest stock first. Updates stock, company amount, eggs delivered and bike count. Trays with the customer change only by the trays you enter here (given and returned). Whatever is not received now shows as pending on the Business sheet.")) + panel("Delivery history", txTable(["delivery"]));
+  } },
+  marketing: { title: "Marketing", role: "marketer", draw() {
+    const f = [{ n: "type", t: "hidden", v: "marketing" }];
+    if (isA()) f.push({ n: "by", l: "Marketer", o: people("marketer") });
+    f.push({ n: "bike", l: "Bike", o: D.bikes, req: false }, { n: "shops", l: "No. of shops", t: "number", v: 1 }, { n: "area", l: "Area" });
+    return panel("Add marketing trip", form("add", f, "Save trip")) + panel("Marketing history", txTable(["marketing"]));
+  } },
+  investments: { title: "Investments", role: "investor", draw() {
+    const add = isA() ? panel("Add investment", form("add", [{ n: "type", t: "hidden", v: "investment" }, { n: "by", l: "Investor", o: people("investor") }, { n: "amount", l: "Amount", t: "number", step: 1 }], "Save investment", "Adds to the investor's total and to company amount.")) : "";
+    return add + panel("Investment history", txTable(["investment"])) ;
+  } },
+  loans: { title: "Loans", role: "admin", draw() {
+    const l = Object.entries(D.fin?.loans || {});
+    return panel("Record loan payment", form("add", [{ n: "type", t: "hidden", v: "loan" }, { n: "lender", l: "Lender name" }, { n: "paid", l: "Amount paid", t: "number", step: 1, req: false }, { n: "borrowed", l: "Amount borrowed (new loan)", t: "number", step: 1, req: false }], "Save", "A payment reduces company amount. A new loan increases it. Pending is calculated for you.")) +
+      panel("Pending", table(["Lender", "Pending"], l.map(([a, n]) => `<tr><td>${esc(a)}</td><td>${money(n)}</td></tr>`))) + panel("Loan history", txTable(["loan"]));
+  } },
+  expenses: { title: "Misc expenses", role: "admin", draw() {
+    return panel("Add expense", form("add", [{ n: "type", t: "hidden", v: "expense" }, { n: "label", l: "What was it for" }, { n: "amount", l: "Amount", t: "number", step: 1 }], "Save expense", "Subtracts from company amount.")) + panel("Expense history", txTable(["expense"]));
+  } },
+  traysbuy: { title: "Trays bought", role: "admin", draw() {
+    return panel("Buy trays", form("add", [{ n: "type", t: "hidden", v: "trays" }, { n: "count", l: "Trays bought", t: "number", step: 1 }, { n: "paid", l: "Amount paid", t: "number", step: 1 }], "Save", `Tray stock now: ${D.stock.trays}. Adds trays and subtracts the amount from company amount.`)) + panel("Tray purchases", txTable(["trays"]));
+  } },
+  salaries: { title: "Salaries", role: "admin", draw() {
+    const nf = D.fin.netProfit, tot = D.fin.invTotal;
+    const inv = table(["Investor", "Invested", "Share", "Suggested profit share"], people("investor").map(([u, n]) => { const i = D.team[u]?.investment || 0, sh = tot ? i / tot : 0; return `<tr><td>${esc(n)}</td><td>${money(i)}</td><td>${rnd(sh * 100)}%</td><td>${money(Math.max(0, nf) * sh)}</td></tr>`; }));
+    const hid = (k) => ({ n: "kind", t: "hidden", v: k }), who = (r, l) => ({ n: "who", l, o: people(r) });
+    return panel("Delivery person salary", form("add", [{ n: "type", t: "hidden", v: "salary" }, hid("delivery"), who("delivery", "Delivery person"), { n: "amount", l: "Amount", t: "number", step: 1 }], "Pay salary")) +
+      panel("Marketer salary", form("add", [{ n: "type", t: "hidden", v: "salary" }, hid("marketer"), who("marketer", "Marketer"), { n: "amount", l: "Amount", t: "number", step: 1 }], "Pay salary")) +
+      panel("Godown rent or any other payment", form("add", [{ n: "type", t: "hidden", v: "salary" }, hid("other"), { n: "label", l: "Name", v: "Godown rent" }, { n: "amount", l: "Amount", t: "number", step: 1 }], "Save payment", "Change the name for any new kind of salary or payment that comes up later.")) +
+      panel("Investor exit", inv + form("add", [{ n: "type", t: "hidden", v: "salary" }, hid("exit"), who("investor", "Investor"), { n: "returned", l: "Investment returned", t: "number", step: 1 }, { n: "profitPaid", l: "Profit paid", t: "number", step: 1, req: false }], "Pay exit", "Reduces that investor's investment by the amount returned. Total paid (investment + profit) subtracts from company amount.")) +
+      panel("Payment history", txTable(["salary"]));
+  } },
+  assets: { title: "Other assets", role: "admin", draw() {
+    const rows = Object.entries(D.assets);
+    return panel("Current assets (not eggs, trays or cash)", table(["Asset", "Value"], rows.map(([n, v]) => `<tr><td>${esc(n)}</td><td>${money(v)}</td></tr>`).concat(rows.length ? [`<tr><td><b>Total</b></td><td><b>${money(D.fin.assetsTotal)}</b></td></tr>`] : []))) +
+      panel("Add or update an asset", form("add", [{ n: "type", t: "hidden", v: "asset" }, { n: "name", l: "Asset name" }, { n: "value", l: "Current value", t: "number", step: 1 }, { n: "paid", l: "Amount paid from company amount (if bought now)", t: "number", step: 1, req: false }], "Save asset", "Use the same name to update its value. Enter 0 as the value to remove it.")) + panel("Asset history", txTable(["asset"]));
+  } },
+  petrol: { title: "Petrol", role: "admin", draw() {
+    const price = D.settings.petrolPrice;
+    const rows = D.bikeInfo.map((x) => { const p = D.petrol[x.name] || { inc: 0, paid: 0, pending: 0 }; return `<tr><td>${esc(x.name)}</td><td>${money(p.inc)}</td><td>${money(p.paid)}</td><td>${p.pending > 0 ? `<b>Pending ${money(p.pending)}</b>` : "Cleared"}</td><td>${p.pending > 0 ? `<button class="sm" data-petrol="${esc(x.name)}" data-amt="${p.pending}">Pay</button>` : ""}</td></tr>`; });
+    const dl = D.tx.filter((t) => (t.type === "delivery" || t.type === "stockin") && t.petrol);
+    return panel("Petrol price", form("settings", [{ n: "petrolPrice", l: "Petrol price per litre", t: "number", step: 1, v: price }], "Save price", price ? "Petrol per delivery = distance × 2 (round trip) × price ÷ bike mileage. Set mileage on the Bikes page." : "Set the price first, otherwise new deliveries get no petrol cost.")) +
+      panel("By bike", table(["Bike", "Petrol so far", "Cleared", "Status", ""], rows)) +
+      panel("Trips (deliveries and stock-in)", table(["When", "Bike", "Customer / dealer", "Km", "Petrol", "Status"], dl.map((t) => `<tr><td>${when(t.at)}</td><td>${esc(t.bike)}</td><td>${esc(t.customer || "Stock-in: " + t.dealer)}</td><td>${t.km}</td><td>${money(t.petrol)}</td><td>${t.petrolCleared ? "Cleared" : "Pending"}</td></tr>`)));
+  } },
+  scrap: { title: "Scrap", role: "admin", draw() {
+    const h = (k) => [{ n: "type", t: "hidden", v: "scrap" }, { n: "kind", t: "hidden", v: k }], amt = { n: "amount", l: "Scrap amount received", t: "number", step: 1 };
+    const assets = Object.keys(D.assets);
+    return panel("Sell an asset", form("add", [...h("asset"), { n: "item", l: "Asset", o: assets }, amt], "Sell asset", assets.length ? "The whole asset is removed from Other assets." : "No assets to sell.")) +
+      panel("Sell trays", form("add", [...h("trays"), { n: "count", l: "Trays to sell", t: "number", step: 1 }, amt], "Sell trays", `Tray stock now: ${D.stock.trays}.`)) +
+      panel("Sell broken or spoiled eggs", form("add", [...h("eggs"), { n: "qty", l: "Eggs", ph: "1t" }, amt], "Sell eggs", "Eggs leave stock (oldest first). Profit changes by scrap amount minus their cost.")) +
+      panel("Sell anything else", form("add", [...h("other"), { n: "label", l: "What was sold" }, amt], "Save", "For items not tracked elsewhere, such as old crates or boxes. The full amount counts as profit.")) +
+      panel("Scrap history", txTable(["scrap"]));
+  } },
+  stock: { title: "Stock in", role: "admin", draw() {
+    return panel("Add stock", form("add", [{ n: "type", t: "hidden", v: "stockin" }, { n: "by", l: "Brought by", o: people("delivery").concat(people("marketer").filter(([u]) => !people("delivery").some(([x]) => x === u))) }, { n: "dealer", l: "Dealer name" }, { n: "km", l: "Shop distance from godown (km)", t: "number", step: 1 }, { n: "bike", l: "Bike used", o: D.bikes }, { n: "qty", l: "Eggs bought", ph: "10t" }, { n: "paid", l: "Amount paid", t: "number", step: 1 }], "Save stock in", "Adds eggs to stock, subtracts the amount paid from company amount and counts one stock-in trip. The trip's petrol is added to that bike on the Petrol page.")) + panel("Stock-in history", txTable(["stockin"]));
+  } },
+  people: { title: "People", role: "admin", draw() {
+    return panel("Add person", form("userAdd", [{ n: "name", l: "Full name" }, { n: "username", l: "Username" }, { n: "password", l: "Password (8+ characters)", t: "password" }, { t: "roles" }], "Add person")) +
+      panel("Everyone", table(["Name", "Roles", ""], D.people.map((p) => `<tr><td>${esc(p.name)}<div class="expr">${esc(p.username)}${p.active ? "" : " (inactive)"}</div></td><td>${p.roles.join(", ")}</td><td>${p.username === D.me.username ? "" : `<button class="sm" data-u="${p.username}" data-do="toggle">${p.active ? "Deactivate" : "Activate"}</button> <button class="sm" data-u="${p.username}" data-do="pw">Reset password</button> <button class="sm red" data-u="${p.username}" data-do="rm">Remove</button>`}</td></tr>`)));
+  } },
+  bikes: { title: "Bikes", role: "admin", draw() {
+    return panel("Add bike", form("bikeAdd", [{ n: "name", l: "Bike name" }, { n: "kmpl", l: "Mileage (km per litre)", t: "number", step: 1, v: 40 }], "Add bike")) + panel("Bikes", table(["Bike", "Mileage", "Deliveries", ""], D.bikeInfo.map((x) => x.name).map((b, i) => `<tr><td>${esc(b)}</td><td>${D.bikeInfo[i].kmpl} km/l <button class="sm" data-kmpl="${esc(b)}">Change</button></td><td>${D.bikeCounts[b] || 0}</td><td><button class="sm red" data-bike="${esc(b)}">Remove</button></td></tr>`)));
+  } },
+  history: { title: "History", role: "admin", draw() {
+    return panel("All entries (latest 300)", txTable(["delivery", "collection", "marketing", "investment", "loan", "stockin", "scrap", "expense", "trays", "salary", "asset", "petrolpay", "opening"], true));
+  } },
+};
+
+function route() {
+  const k = (location.hash.slice(2) || "dashboard"), p = PAGES[k] && (!PAGES[k].role || (PAGES[k].role === "admin" ? isA() : has(PAGES[k].role))) ? k : "dashboard";
+  $("#nav").innerHTML = `<h1>Egg Ledger</h1>` + Object.entries(PAGES).filter(([, v]) => !v.role || (v.role === "admin" ? isA() : has(v.role))).map(([id, v]) => `<a href="#/${id}" class="${id === p ? "on" : ""}">${v.title}</a>`).join("") + `<div class="who">${esc(D.me.name)}<br>${D.me.roles.join(", ")}<br><a href="#" data-logout style="padding:4px 0;display:inline-block">Sign out</a></div>`;
+  $("#view").innerHTML = `<h2>${PAGES[p].title}</h2>` + PAGES[p].draw();
+  if ($("#rate")) rateLoad();
+}
+async function load() {
+  D = await call("summary");
+  $("#login").hidden = true; $("#app").hidden = false; route();
+}
+
+async function rateLoad() {
+  const el = $("#rate"), link = `<a href="https://e2necc.com/home/eggprice" target="_blank" rel="noopener">e2necc.com</a>`;
+  try { const r = await call("rate"); el.innerHTML = `<h3>Hyderabad wholesale (NECC) rate today</h3>${kv("Per egg", "₹" + r.rate)}${kv("Per tray of 30", "₹" + rnd(r.rate * 30))}<div class="hint">Row for day ${esc(r.day)} from ${link}</div>`; }
+  catch (e) { el.innerHTML = `<h3>Hyderabad wholesale (NECC) rate today</h3><div class="empty">Couldn't read the rate (${esc(e.message)}). Open ${link} to check.</div>`; }
+}
+const eggsOf = (q) => String(q).toLowerCase().replace(/\s/g, "").split("+").reduce((a, k) => a + (/^[\d.]+t$/.test(k) ? parseFloat(k) * TRAY : Number(k) || 0), 0);
+document.addEventListener("input", (e) => {
+  const f = e.target.form; if (!f || f.dataset.a !== "add" || !f.qty || !f.soldAt) return;
+  const n = eggsOf(f.qty.value), s = parseFloat(f.soldAt.value), h = f.querySelector("[data-price]");
+  if (h) h.textContent = n > 0 && s > 0 ? `Price: ${(s / n).toFixed(2)} per egg (${((s / n) * TRAY).toFixed(1)} per tray)` : "";
+});
+
+// ---------- events ----------
+const fd = (f) => { const o = {}; for (const [k, v] of new FormData(f)) o[k] = k in o ? [].concat(o[k], v) : v; if (f.querySelector('[name="roles"]') && !o.roles) o.roles = []; return o; };
+document.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = e.target, btn = f.querySelector(".btn"); btn.disabled = true;
+  try {
+    if (f.hasAttribute("data-login")) { const j = await call("login", fd(f)); tok = j.token; localStorage.setItem("tok", tok); await load(); return; }
+    await call(f.dataset.a, fd(f)); await load(); toast("Saved");
+  } catch (err) { toast(err.message, true); }
+  btn.disabled = false;
+});
+document.addEventListener("click", async (e) => {
+  const t = e.target;
+  try {
+    if (t.hasAttribute("data-logout")) { e.preventDefault(); logout(); }
+    else if (t.dataset.void) { await call("void", { id: t.dataset.void }); await load(); toast("Updated"); }
+    else if (t.dataset.cust) { if (confirm(`Remove ${t.dataset.cust}? Past deliveries keep their record.`)) { await call("custRemove", { name: t.dataset.cust }); await load(); } }
+    else if (t.dataset.petrol) { const v = prompt(`Petrol paid now for ${t.dataset.petrol} (pending ${money(+t.dataset.amt)}). Part payments are fine; this reduces company amount.`, t.dataset.amt); if (v) { await call("add", { type: "petrolpay", bike: t.dataset.petrol, amount: v }); await load(); toast("Paid"); } }
+    else if (t.dataset.km) { const k = prompt(`Distance of ${t.dataset.km} from godown (km)`); if (k) { await call("custKm", { name: t.dataset.km, km: k }); await load(); } }
+    else if (t.dataset.kmpl) { const k = prompt(`Mileage for ${t.dataset.kmpl} (km per litre)`); if (k) { await call("bikeSet", { name: t.dataset.kmpl, kmpl: k }); await load(); } }
+    else if (t.dataset.bike) { if (confirm(`Remove ${t.dataset.bike}? Past deliveries keep their record.`)) { await call("bikeRemove", { name: t.dataset.bike }); await load(); } }
+    else if (t.dataset.do) {
+      const u = t.dataset.u, p = D.people.find((x) => x.username === u);
+      if (t.dataset.do === "toggle") await call("userUpdate", { username: u, active: !p.active });
+      else if (t.dataset.do === "pw") { const pw = prompt(`New password for ${p.name} (8+ characters)`); if (!pw) return; await call("userUpdate", { username: u, password: pw }); }
+      else if (confirm(`Remove ${p.name}? Their past records stay in the history.`)) await call("userRemove", { username: u });
+      await load(); toast("Updated");
+    }
+  } catch (err) { toast(err.message, true); }
+});
+document.addEventListener("visibilitychange", () => { if (!document.hidden && D) load().catch(() => {}); });
+addEventListener("hashchange", () => D && route());
+if (tok) load().catch(() => logout()); else $("#login").hidden = false;
+</script>
+</body>
+</html>

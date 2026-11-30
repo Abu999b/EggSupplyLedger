@@ -1,0 +1,10 @@
+{
+  "appId": "com.fitnawabs.eggledger",
+  "appName": "Egg Ledger",
+  "webDir": "../public",
+  "server": { "androidScheme": "https" },
+  "plugins": {
+    "SplashScreen": { "launchShowDuration": 800, "backgroundColor": "#1f4d43" },
+    "StatusBar": { "style": "DARK", "backgroundColor": "#1f4d43" }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "name": "egg-ledger-mobile",
+  "private": true,
+  "scripts": {
+    "assets": "npx @capacitor/assets generate --iconBackgroundColor #1f4d43 --splashBackgroundColor #1f4d43",
+    "sync": "cap sync",
+    "android": "cap open android",
+    "ios": "cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "latest",
+    "@capacitor/android": "latest",
+    "@capacitor/ios": "latest",
+    "@capacitor/splash-screen": "latest",
+    "@capacitor/status-bar": "latest"
+  },
+  "devDependencies": { "@capacitor/cli": "latest" }
+}
